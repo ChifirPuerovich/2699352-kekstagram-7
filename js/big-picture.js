@@ -1,3 +1,5 @@
+const COMMENTS_PER_PORTION = 5;
+
 const bigPictureElement = document.querySelector('.big-picture');
 const bigPictureImgElement = bigPictureElement.querySelector('.big-picture__img img');
 const likesCountElement = bigPictureElement.querySelector('.likes-count');
@@ -8,6 +10,9 @@ const socialCaptionElement = bigPictureElement.querySelector('.social__caption')
 const commentCountBlockElement = bigPictureElement.querySelector('.social__comment-count');
 const commentsLoaderElement = bigPictureElement.querySelector('.comments-loader');
 const cancelButtonElement = bigPictureElement.querySelector('.big-picture__cancel');
+
+let commentsShown = 0;
+let currentComments = [];
 
 const createComment = ({ avatar, name, message }) => {
   const commentElement = commentTemplate.cloneNode(true);
@@ -21,21 +26,34 @@ const createComment = ({ avatar, name, message }) => {
   return commentElement;
 };
 
-const renderComments = (comments) => {
-  socialCommentsElement.innerHTML = '';
+const renderComments = () => {
+  commentsShown += COMMENTS_PER_PORTION;
+
+  if (commentsShown >= currentComments.length) {
+    commentsLoaderElement.classList.add('hidden');
+    commentsShown = currentComments.length;
+  } else {
+    commentsLoaderElement.classList.remove('hidden');
+  }
+
   const fragment = document.createDocumentFragment();
+  for (let i = 0; i < commentsShown; i++) {
+    const comment = createComment(currentComments[i]);
+    fragment.append(comment);
+  }
 
-  comments.forEach((comment) => {
-    fragment.append(createComment(comment));
-  });
-
+  socialCommentsElement.innerHTML = '';
   socialCommentsElement.append(fragment);
+
+  commentCountBlockElement.firstChild.textContent = `${commentsShown} из `;
+  commentsCountElement.textContent = currentComments.length;
 };
 
 const hideBigPicture = () => {
   bigPictureElement.classList.add('hidden');
   document.body.classList.remove('modal-open');
   document.removeEventListener('keydown', onDocumentKeydown);
+  commentsShown = 0;
 };
 
 function onDocumentKeydown(evt) {
@@ -49,18 +67,22 @@ const onCancelButtonClick = () => {
   hideBigPicture();
 };
 
+const onCommentsLoaderClick = () => {
+  renderComments();
+};
+
 const showBigPicture = (data) => {
   const { url, likes, comments, description } = data;
 
   bigPictureImgElement.src = url;
   likesCountElement.textContent = likes;
-  commentsCountElement.textContent = comments.length;
   socialCaptionElement.textContent = description;
 
-  renderComments(comments);
+  currentComments = comments;
+  commentsShown = 0;
+  renderComments();
 
-  commentCountBlockElement.classList.add('hidden');
-  commentsLoaderElement.classList.add('hidden');
+  commentCountBlockElement.classList.remove('hidden');
 
   bigPictureElement.classList.remove('hidden');
   document.body.classList.add('modal-open');
@@ -69,5 +91,6 @@ const showBigPicture = (data) => {
 };
 
 cancelButtonElement.addEventListener('click', onCancelButtonClick);
+commentsLoaderElement.addEventListener('click', onCommentsLoaderClick);
 
 export { showBigPicture };
