@@ -2,8 +2,9 @@ import { renderThumbnails } from './thumbnails.js';
 import { showBigPicture } from './big-picture.js';
 import { setOnFormSubmit, hideModal } from './form.js';
 import { getData, sendData } from './api.js';
-import { showAlert } from './util.js';
+import { showAlert, debounce } from './util.js';
 import { showSuccessMessage, showErrorMessage } from './message.js';
+import { initFilters, getFilteredPictures } from './filter.js';
 
 const picturesContainer = document.querySelector('.pictures');
 let photos = [];
@@ -33,12 +34,16 @@ setOnFormSubmit(async (data) => {
   }
 });
 
+const debouncedRenderThumbnails = debounce(renderThumbnails);
+
 getData()
   .then((loadedPhotos) => {
     photos = loadedPhotos;
-    renderThumbnails(photos);
+    initFilters(loadedPhotos, debouncedRenderThumbnails);
+    renderThumbnails(getFilteredPictures());
     picturesContainer.addEventListener('click', onPicturesContainerClick);
   })
   .catch((err) => {
     showAlert(err.message);
   });
+
